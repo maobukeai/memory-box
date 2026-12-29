@@ -1,0 +1,120 @@
+<view class="page">
+  <!-- Storage & Recycle Bin Card -->
+  <view class="card">
+    <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14rpx;">
+      <text style="font-size:30rpx;font-weight:700;">本机存储与回收站</text>
+      <text class="muted-text">分片存储 · 突破单键限制</text>
+    </view>
+    <view class="usage-pill-row" style="margin-top:0;margin-bottom:16rpx;">
+      <view class="usage-pill">
+        <text class="muted-text">缓存</text>
+        <view class="usage-pill-track"><view class="usage-pill-fill" style="width:{{storageInfo.usedPct}}%;background:#7651c7;"></view></view>
+        <text style="font-weight:600;">{{storageInfo.usedKB}}KB</text>
+      </view>
+      <view class="usage-pill">
+        <text class="muted-text">照片</text>
+        <text style="font-weight:600;margin-left:auto;">{{storageInfo.photoCount}} 张</text>
+      </view>
+    </view>
+    <view class="row-2">
+      <button class="btn btn-soft btn-sm btn-block" bindtap="openTrashModal">
+        回收站（{{trashCount}}）
+      </button>
+      <button class="btn btn-outline btn-sm btn-block" bindtap="prunePhotos">
+        清理无引用照片({{storageInfo.orphanCount}})
+      </button>
+    </view>
+  </view>
+
+  <!-- OCR & AI Vision -->
+  <view class="card">
+    <view style="font-size:30rpx;font-weight:700;margin-bottom:14rpx;">图片识别设置（AI 视觉 / OCR）</view>
+    <view class="muted-text" style="margin-bottom:14rpx;">
+      微信小程序包体积受限，推荐填入通义千问/智谱等视觉 API Key 直识小票与包装，或配置自定义 OCR 接口；也可先用微信「提取文字」粘贴到「速记」一键拆解。
+    </view>
+    <view style="display:flex;flex-wrap:wrap;gap:10rpx;margin-bottom:16rpx;">
+      <view wx:for="{{presets}}" wx:key="id" class="chip" style="margin:0;" data-id="{{item.id}}" bindtap="applyPreset">{{item.label}}</view>
+    </view>
+    <view class="field"><text class="label">Base URL</text><input class="input" value="{{aiBaseUrl}}" data-field="aiBaseUrl" bindinput="onField" /></view>
+    <view class="field"><text class="label">API Key</text><input class="input" password value="{{aiApiKey}}" data-field="aiApiKey" bindinput="onField" placeholder="sk-..." /></view>
+    <view class="field"><text class="label">模型名</text><input class="input" value="{{aiModel}}" data-field="aiModel" bindinput="onField" /></view>
+    <view class="field"><text class="label">自定义 OCR 服务地址（选填）</text><input class="input" value="{{customOcrEndpoint}}" data-field="customOcrEndpoint" bindinput="onField" placeholder="返回 { text: '...' }" /></view>
+    <view class="row-2">
+      <button class="btn btn-primary btn-block" bindtap="saveAiSettings">保存设置</button>
+      <button class="btn btn-outline btn-block" bindtap="testAi">测试连接</button>
+    </view>
+  </view>
+
+  <!-- Tag Manager -->
+  <view class="card">
+    <view style="font-size:30rpx;font-weight:700;margin-bottom:14rpx;">标签管理</view>
+    <view style="display:flex;flex-wrap:wrap;gap:10rpx;margin-bottom:16rpx;">
+      <view wx:for="{{tags}}" wx:key="id" class="tag-badge" style="background:{{item.color}}1C;color:{{item.color}};padding:8rpx 16rpx;font-size:23rpx;">
+        #{{item.name}} <text style="margin-left:8rpx;font-weight:700;" data-id="{{item.id}}" bindtap="deleteTag">×</text>
+      </view>
+    </view>
+    <view style="display:flex;gap:12rpx;">
+      <input class="input" style="flex:1;" value="{{newTagName}}" data-field="newTagName" bindinput="onField" placeholder="输入新标签名" />
+      <button class="btn btn-primary" bindtap="addTag">添加</button>
+    </view>
+  </view>
+
+  <!-- Backup & Cross-platform Sync -->
+  <view class="card">
+    <view style="font-size:30rpx;font-weight:700;margin-bottom:10rpx;">与 App 版互通备份</view>
+    <view class="muted-text" style="margin-bottom:16rpx;">备份 JSON 格式与 App/网页版完全一致，粘贴即可双向同步位置、标签、物品、计划与账单。</view>
+    <view class="row-2" style="margin-bottom:14rpx;">
+      <button class="btn btn-primary btn-sm btn-block" bindtap="copyBackup">复制备份 JSON</button>
+      <button class="btn btn-outline btn-sm btn-block" bindtap="copyLocationTree">复制位置清单</button>
+    </view>
+    <textarea class="textarea" style="min-height:130rpx;margin-bottom:12rpx;" value="{{importText}}" data-field="importText" bindinput="onField" placeholder="粘贴从 App 导出的 JSON（留空则自动读取剪贴板）" />
+    <button class="btn btn-sage btn-block" bindtap="importFromClipboardOrText">合并导入备份</button>
+    <view class="divider"></view>
+    <view style="display:flex;gap:14rpx;">
+      <button wx:if="{{hasDemoData}}" class="btn btn-soft btn-sm" bindtap="clearDemo">清空示例</button>
+      <button wx:else class="btn btn-soft btn-sm" bindtap="loadDemo">载入示例</button>
+      <button class="btn btn-danger btn-sm" bindtap="resetAll">重置全部数据</button>
+    </view>
+  </view>
+
+  <!-- Recycle Bin Modal -->
+  <view wx:if="{{showTrashModal}}" class="modal-mask" bindtap="closeTrashModal">
+    <view class="modal-panel" catchtap="noop">
+      <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20rpx;">
+        <text style="font-size:32rpx;font-weight:700;">回收站（{{trashCount}}）</text>
+        <text wx:if="{{trashCount > 0}}" style="color:#c63636;font-size:24rpx;font-weight:600;" bindtap="emptyTrash">清空回收站</text>
+      </view>
+
+      <view wx:if="{{trashCount === 0}}" class="empty">
+        <view>回收站是空的</view>
+        <view class="muted-text" style="margin-top:8rpx;">删除的物品和账单会暂存于此</view>
+      </view>
+
+      <block wx:if="{{trashedItems.length > 0}}">
+        <view class="section-head"><view class="section-title">已删除物品<text class="section-count">{{trashedItems.length}}</text></view></view>
+        <view wx:for="{{trashedItems}}" wx:key="id" class="item-card">
+          <view class="item-body">
+            <view class="item-name">{{item.name}}</view>
+            <view class="item-path">{{item.quantity}}{{item.unit}} · {{item.deletedDate}}</view>
+          </view>
+          <button class="btn btn-soft btn-sm" data-id="{{item.id}}" bindtap="restoreItem">恢复</button>
+          <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="purgeItem">删</button>
+        </view>
+      </block>
+
+      <block wx:if="{{trashedPurchases.length > 0}}">
+        <view class="section-head"><view class="section-title">已删除账单<text class="section-count">{{trashedPurchases.length}}</text></view></view>
+        <view wx:for="{{trashedPurchases}}" wx:key="id" class="item-card">
+          <view class="item-body">
+            <view class="item-name">{{item.merchant}}</view>
+            <view class="item-path">¥{{item.totalText}} · {{item.purchasedAt}}</view>
+          </view>
+          <button class="btn btn-soft btn-sm" data-id="{{item.id}}" bindtap="restorePurchase">恢复</button>
+          <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="purgePurchase">删</button>
+        </view>
+      </block>
+
+      <button class="btn btn-soft btn-block" style="margin-top:20rpx;" bindtap="closeTrashModal">关闭</button>
+    </view>
+  </view>
+</view>

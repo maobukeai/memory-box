@@ -1,0 +1,116 @@
+<view class="page">
+  <view class="card">
+    <view class="field">
+      <text class="label">物品照片（支持多张，点击预览）</text>
+      <view class="photo-strip">
+        <view wx:for="{{photoItems}}" wx:key="id" class="photo-strip-item">
+          <image src="{{item.path}}" mode="aspectFill" data-idx="{{index}}" bindtap="previewPhoto" />
+          <view class="photo-strip-del" data-id="{{item.id}}" catchtap="removePhoto">×</view>
+        </view>
+        <view wx:if="{{photoItems.length < 6}}" class="photo-strip-add" bindtap="choosePhotos">
+          <text style="font-size:36rpx;">+</text>
+          <text>加照片</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">物品名称 *</text>
+      <input class="input" value="{{name}}" data-field="name" bindinput="onField" />
+    </view>
+
+    <view class="field">
+      <text class="label">存放位置</text>
+      <picker mode="selector" range="{{locationOptions}}" range-key="label" value="{{locationIdx}}" bindchange="onPickLocation">
+        <view class="input" style="display:flex;justify-content:space-between;align-items:center;">
+          <text>{{locationOptions[locationIdx] ? locationOptions[locationIdx].label : '请选择位置'}}</text>
+          <text style="color:#7651c7;font-size:23rpx;">移动</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <text class="label">标签</text>
+      <view style="display:flex;flex-wrap:wrap;gap:10rpx;">
+        <view
+          wx:for="{{tags}}"
+          wx:key="id"
+          class="chip {{item.selected ? 'active' : ''}}"
+          style="margin:0;"
+          data-id="{{item.id}}"
+          bindtap="toggleTag"
+        >#{{item.name}}</view>
+      </view>
+    </view>
+
+    <view class="row-3">
+      <view class="field">
+        <text class="label">数量</text>
+        <view style="display:flex;align-items:center;gap:6rpx;">
+          <button class="btn btn-soft btn-sm" style="padding:0 14rpx;" data-delta="-1" bindtap="adjustQty">-</button>
+          <input class="input" style="text-align:center;padding:8rpx 4rpx;" type="digit" value="{{quantity}}" data-field="quantity" bindinput="onField" />
+          <button class="btn btn-soft btn-sm" style="padding:0 14rpx;" data-delta="1" bindtap="adjustQty">+</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">单位</text>
+        <input class="input" value="{{unit}}" data-field="unit" bindinput="onField" />
+      </view>
+      <view class="field">
+        <text class="label">单价(元)</text>
+        <input class="input" type="digit" value="{{price}}" data-field="price" bindinput="onField" />
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">状态</text>
+      <view class="segmented">
+        <view wx:for="{{statusList}}" wx:key="value" class="seg-btn {{status === item.value ? 'active' : ''}}" data-status="{{item.value}}" bindtap="onPickStatus">{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="row-2">
+      <view class="field"><text class="label">品牌</text><input class="input" value="{{brand}}" data-field="brand" bindinput="onField" /></view>
+      <view class="field"><text class="label">规格</text><input class="input" value="{{spec}}" data-field="spec" bindinput="onField" /></view>
+    </view>
+
+    <view class="field">
+      <text class="label">商品条形码</text>
+      <view style="display:flex;gap:12rpx;align-items:center;">
+        <input class="input" style="flex:1;" value="{{barcode}}" data-field="barcode" bindinput="onField" placeholder="690..." />
+        <button class="btn btn-soft btn-sm" style="height:88rpx;" bindtap="scanBarcode">扫码</button>
+      </view>
+    </view>
+
+    <view class="row-2">
+      <view class="field">
+        <text class="label">生产日期</text>
+        <picker mode="date" value="{{productionDate}}" data-field="productionDate" bindchange="onField">
+          <view class="input">{{productionDate || '选择日期'}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="label">过期日期</text>
+        <picker mode="date" value="{{expiryDate}}" data-field="expiryDate" bindchange="onField">
+          <view class="input">{{expiryDate || '选择日期'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">备注</text>
+      <textarea class="textarea" style="min-height:120rpx;" value="{{note}}" data-field="note" bindinput="onField" />
+    </view>
+
+    <view wx:if="{{ocrText}}" class="card-soft">
+      <view class="muted-text" style="margin-bottom:6rpx;">识别原文</view>
+      <text class="muted-text">{{ocrText}}</text>
+    </view>
+  </view>
+
+  <view style="display:flex;gap:14rpx;">
+    <button class="btn btn-danger" style="flex:1;" bindtap="remove">回收站</button>
+    <button class="btn btn-soft" style="flex:1;" bindtap="addToBuy">加待买</button>
+    <button class="btn btn-primary" style="flex:1.5;" bindtap="save">保存修改</button>
+  </view>
+</view>

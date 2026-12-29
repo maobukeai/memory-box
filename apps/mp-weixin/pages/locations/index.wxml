@@ -1,0 +1,237 @@
+<view class="page">
+  <view wx:if="{{hasDemoData && !currentLocId}}" class="demo-banner">
+    <text>当前含示例位置、物品与账单</text>
+    <button class="btn btn-sm" style="background:#ffffff;color:#996200;" bindtap="clearDemo">清空示例</button>
+  </view>
+
+  <view style="display:flex;align-items:center;gap:14rpx;margin-bottom:24rpx;">
+    <view class="search-box" style="flex:1;margin-bottom:0;">
+      <input class="search-input" value="{{searchKw}}" placeholder="搜房间、抽屉、编号、条码或物品…" bindinput="onSearchInput" />
+      <text wx:if="{{searchKw}}" class="muted-text" style="padding:8rpx 12rpx;" bindtap="clearSearch">✕</text>
+    </view>
+    <button class="btn btn-outline btn-sm" style="height:88rpx;border-radius:999rpx;padding:0 26rpx;" bindtap="onScanTap">扫码</button>
+  </view>
+
+  <!-- Search mode -->
+  <block wx:if="{{searchKw}}">
+    <view class="section-head">
+      <view class="section-title">匹配位置<text class="section-count">{{searchMatchedLocs.length}}</text></view>
+    </view>
+    <view wx:if="{{searchMatchedLocs.length === 0}}" class="card-soft muted-text" style="text-align:center;">无匹配位置</view>
+    <view wx:for="{{searchMatchedLocs}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="enterLocation">
+      <view class="loc-emoji" style="background:{{item.color}}1F;">{{item.icon}}</view>
+      <view class="item-body">
+        <view class="item-name">{{item.name}}</view>
+        <view class="item-path">{{item.pathText}}</view>
+      </view>
+      <text class="muted-text">{{item.totalItemCount}}件 ›</text>
+    </view>
+
+    <view class="section-head">
+      <view class="section-title">匹配物品<text class="section-count">{{searchMatchedItems.length}}</text></view>
+    </view>
+    <view wx:if="{{searchMatchedItems.length === 0}}" class="card-soft muted-text" style="text-align:center;">无匹配物品</view>
+    <view wx:for="{{searchMatchedItems}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="openItemDetail">
+      <view class="item-thumb">
+        <image wx:if="{{item.thumbPath}}" src="{{item.thumbPath}}" mode="aspectFill" />
+        <text wx:else>📦</text>
+      </view>
+      <view class="item-body">
+        <view class="item-title-row">
+          <view class="item-name">{{item.name}}</view>
+          <text class="item-qty">{{item.quantity}}{{item.unit}}</text>
+        </view>
+        <view class="item-path">{{item.pathText}}</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Normal Location Tree Mode -->
+  <block wx:else>
+    <block wx:if="{{!currentLoc}}">
+      <view class="kpi-grid-4">
+        <view class="kpi-mini"><view class="val">{{rootStats.bigCount}}</view><view class="lbl">大位置</view></view>
+        <view class="kpi-mini"><view class="val">{{rootStats.allCount}}</view><view class="lbl">全部位置</view></view>
+        <view class="kpi-mini"><view class="val">{{rootStats.itemCount}}</view><view class="lbl">在库物品</view></view>
+        <view class="kpi-mini"><view class="val">{{rootStats.valueText}}</view><view class="lbl">总估值</view></view>
+      </view>
+      <view wx:if="{{alerts.expired > 0 || alerts.soon > 0 || alerts.lowStock > 0}}" style="display:flex;flex-wrap:wrap;gap:12rpx;margin-bottom:18rpx;">
+        <view wx:if="{{alerts.expired > 0}}" class="pill-expired" data-filter="expired" bindtap="jumpAlert">已过期 {{alerts.expired}} 件</view>
+        <view wx:if="{{alerts.soon > 0}}" class="pill-soon" data-filter="soon" bindtap="jumpAlert">30天临期 {{alerts.soon}} 件</view>
+        <view wx:if="{{alerts.lowStock > 0}}" class="pill-ok" data-filter="lowStock" bindtap="jumpAlert">待补货 {{alerts.lowStock}} 件</view>
+      </view>
+    </block>
+
+    <block wx:if="{{currentLoc}}">
+      <view class="crumbs">
+        <text class="crumb-btn" bindtap="goParent">← 上级</text>
+        <text class="crumb-btn" data-id="" bindtap="enterLocation">全部位置</text>
+        <block wx:for="{{breadcrumbs}}" wx:key="id">
+          <text class="muted-text" style="margin:0 4rpx;">›</text>
+          <text class="crumb-btn {{item.id === currentLoc.id ? 'crumb-active' : ''}}" data-id="{{item.id}}" bindtap="enterLocation">{{item.icon}} {{item.name}}</text>
+        </block>
+      </view>
+
+      <view class="card">
+        <view style="display:flex;align-items:center;gap:20rpx;">
+          <view class="loc-emoji" style="width:88rpx;height:88rpx;font-size:46rpx;background:{{currentLoc.color}}1F;">{{currentLoc.icon}}</view>
+          <view style="flex:1;min-width:0;">
+            <view style="display:flex;align-items:center;gap:12rpx;">
+              <text style="font-size:36rpx;font-weight:700;">{{currentLoc.name}}</text>
+              <text wx:if="{{currentLoc.code}}" class="loc-code">{{currentLoc.code}}</text>
+            </view>
+            <view class="muted-text" style="margin-top:6rpx;">
+              共 {{currentLoc.totalItemCount}} 件 · 估值 ¥{{currentLoc.totalValueText}}
+            </view>
+            <view wx:if="{{currentLoc.note}}" class="muted-text" style="margin-top:4rpx;">{{currentLoc.note}}</view>
+          </view>
+        </view>
+        <view style="display:flex;flex-wrap:wrap;gap:12rpx;margin-top:20rpx;padding-top:18rpx;border-top:1rpx dashed rgba(120,120,140,0.22);">
+          <button class="btn btn-primary btn-sm" bindtap="addItemHere">+ 放物品</button>
+          <button class="btn btn-outline btn-sm" bindtap="openAddLoc">+ 子位置</button>
+          <button class="btn btn-soft btn-sm" bindtap="openQrModal">二维码箱贴</button>
+          <button class="btn btn-soft btn-sm" bindtap="openEditLoc">编辑</button>
+          <button class="btn btn-danger btn-sm" bindtap="deleteCurrentLoc">删除</button>
+        </view>
+      </view>
+    </block>
+
+    <view class="section-head">
+      <view class="section-title">{{currentLoc ? '子位置分类' : '空间大位置'}}<text class="section-count">{{subLocations.length}}</text></view>
+      <button class="btn btn-outline btn-sm" bindtap="openAddLoc">+ {{currentLoc ? '加子位置' : '新建位置'}}</button>
+    </view>
+
+    <view wx:if="{{subLocations.length === 0}}" class="card-soft muted-text" style="text-align:center;">
+      {{currentLoc ? '还没有细分位置，可继续建「左抽屉 / 第2层 / 收纳盒」' : '点击右上角新建客厅、厨房、书房等位置'}}
+    </view>
+    <view wx:elif="{{!currentLoc}}" class="loc-grid">
+      <view wx:for="{{subLocations}}" wx:key="id" class="loc-card" data-id="{{item.id}}" bindtap="enterLocation">
+        <view class="loc-emoji" style="background:{{item.color}}1A;">{{item.icon}}</view>
+        <view class="loc-card-body">
+          <view class="loc-card-head">
+            <text class="loc-name">{{item.name}}</text>
+            <text class="loc-count-quiet">{{item.totalItemCount}}</text>
+          </view>
+          <view class="loc-subline">{{item.subPreview}}</view>
+        </view>
+      </view>
+    </view>
+    <view wx:else>
+      <view wx:for="{{subLocations}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="enterLocation">
+        <view class="loc-emoji" style="background:{{item.color}}1A;">{{item.icon}}</view>
+        <view class="item-body">
+          <view style="display:flex;align-items:center;gap:10rpx;">
+            <view class="item-name">{{item.name}}</view>
+            <text wx:if="{{item.code}}" class="loc-code">{{item.code}}</text>
+          </view>
+          <view class="item-path">{{item.totalItemCount}} 件物品{{item.kidCount > 0 ? ' · ' + item.kidCount + ' 个下级位置' : ''}}</view>
+        </view>
+        <text class="muted-text">›</text>
+      </view>
+    </view>
+
+    <block wx:if="{{currentLoc}}">
+      <view class="section-head" style="margin-top:30rpx;">
+        <view class="section-title">此位置物品<text class="section-count">{{currentItems.length}}</text></view>
+        <text wx:if="{{subLocations.length > 0}}" class="chip {{includeSubItems ? 'active' : ''}}" bindtap="toggleIncludeSub">{{includeSubItems ? '含子位置 ✓' : '仅直属'}}</text>
+      </view>
+      <view wx:if="{{currentItems.length === 0}}" class="empty">
+        <view style="font-size:56rpx;margin-bottom:10rpx;">📭</view>
+        <view>这个位置暂时没有物品</view>
+      </view>
+      <view wx:for="{{currentItems}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="openItemDetail">
+        <view class="item-thumb">
+          <image wx:if="{{item.thumbPath}}" src="{{item.thumbPath}}" mode="aspectFill" />
+          <text wx:else>📦</text>
+        </view>
+        <view class="item-body">
+          <view class="item-title-row">
+            <view class="item-name">{{item.name}}</view>
+            <text class="item-qty">{{item.quantity}}{{item.unit}}</text>
+          </view>
+          <view class="item-path">{{item.pathText}}</view>
+          <view class="tag-row">
+            <text wx:if="{{item.expiryBadge}}" class="{{item.expiryType === 'expired' ? 'pill-expired' : 'pill-soon'}}">{{item.expiryBadge}}</text>
+            <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="id" class="tag-badge" style="background:{{tg.color}}1C;color:{{tg.color}};">#{{tg.name}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{!currentLoc && unassignedItems.length > 0}}">
+      <view class="section-head"><view class="section-title">待分配位置<text class="section-count">{{unassignedItems.length}}</text></view></view>
+      <view wx:for="{{unassignedItems}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="openItemDetail">
+        <view class="item-thumb"><text>📦</text></view>
+        <view class="item-body">
+          <view class="item-name">{{item.name}}</view>
+          <view class="item-path">点击分配存放位置</view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- Create/Edit Location Modal -->
+  <view wx:if="{{showLocModal}}" class="modal-mask" bindtap="closeLocModal">
+    <view class="modal-panel" catchtap="noop">
+      <view style="font-size:32rpx;font-weight:700;margin-bottom:22rpx;">{{editingLocId ? '编辑位置' : (currentLocId ? '新建子位置' : '新建大位置')}}</view>
+      <view class="field">
+        <text class="label">上级位置（支持迁移调整层级）</text>
+        <picker mode="selector" range="{{parentOptions}}" range-key="label" value="{{parentIdx}}" bindchange="onPickParent">
+          <view class="input" style="display:flex;justify-content:space-between;align-items:center;">
+            <text>{{parentOptions[parentIdx] ? parentOptions[parentIdx].label : '设为顶层大位置'}}</text>
+            <text style="color:#7651c7;font-size:23rpx;">更改</text>
+          </view>
+        </picker>
+      </view>
+      <view class="row-2">
+        <view class="field">
+          <text class="label">位置名称 *</text>
+          <input class="input" value="{{formName}}" data-field="formName" bindinput="onFormField" placeholder="如：左抽屉 / 第2层" />
+        </view>
+        <view class="field">
+          <text class="label">编号（选填）</text>
+          <input class="input" value="{{formCode}}" data-field="formCode" bindinput="onFormField" placeholder="如：KT-01-A" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">图标</text>
+        <view style="display:flex;flex-wrap:wrap;gap:10rpx;">
+          <view wx:for="{{iconOptions}}" wx:key="*this" class="icon-pick {{formIcon === item ? 'icon-pick-active' : ''}}" data-icon="{{item}}" bindtap="pickIcon">{{item}}</view>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">标记色</text>
+        <view style="display:flex;flex-wrap:wrap;gap:14rpx;">
+          <view wx:for="{{colorOptions}}" wx:key="*this" class="color-dot {{formColor === item ? 'color-dot-active' : ''}}" style="background:{{item}};" data-color="{{item}}" bindtap="pickColor"></view>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">备注</text>
+        <input class="input" value="{{formNote}}" data-field="formNote" bindinput="onFormField" placeholder="如：透明收纳箱，放数码配件" />
+      </view>
+      <view class="row-2" style="margin-top:20rpx;">
+        <button class="btn btn-soft btn-block" bindtap="closeLocModal">取消</button>
+        <button class="btn btn-primary btn-block" bindtap="saveLocation">保存位置</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Box QR Label Modal -->
+  <view wx:if="{{showQrModal && currentLoc}}" class="modal-mask" bindtap="closeQrModal">
+    <view class="modal-panel" catchtap="noop" style="text-align:center;">
+      <view style="font-size:32rpx;font-weight:700;margin-bottom:8rpx;">位置二维码箱贴</view>
+      <view class="muted-text" style="margin-bottom:20rpx;">{{qrPathText}}</view>
+      <view class="qr-canvas-wrap">
+        <canvas type="2d" id="qrCanvas" style="width:220px;height:260px;"></canvas>
+      </view>
+      <view class="muted-text" style="margin-top:16rpx;margin-bottom:22rpx;">打印贴在收纳箱上，点「扫码」直达此位置</view>
+      <view class="row-2">
+        <button class="btn btn-soft btn-block" bindtap="copyLabelCard">复制文字</button>
+        <button class="btn btn-primary btn-block" bindtap="saveQrToAlbum">保存到相册</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Floating quick-capture FAB -->
+  <view style="position:fixed;right:32rpx;bottom:40rpx;width:96rpx;height:96rpx;border-radius:30rpx;background:#7651c7;color:#ffffff;display:flex;align-items:center;justify-content:center;font-size:48rpx;box-shadow:0 12rpx 28rpx rgba(118,81,199,0.38);z-index:50;" bindtap="addItemHere">+</view>
+</view>

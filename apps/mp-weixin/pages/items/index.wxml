@@ -1,0 +1,127 @@
+<view class="page" style="{{batchMode ? 'padding-bottom:150rpx;' : ''}}">
+  <view class="search-box">
+    <input class="search-input" value="{{kw}}" placeholder="搜名称、品牌、条码、标签或位置…" bindinput="onSearch" />
+  </view>
+
+  <scroll-view scroll-x class="chip-scroll">
+    <view class="chip {{quickFilter === 'all' ? 'active' : ''}}" data-filter="all" bindtap="setFilter">全部在库</view>
+    <view class="chip {{quickFilter === 'soon' ? 'active' : ''}}" data-filter="soon" bindtap="setFilter">30天临期</view>
+    <view class="chip {{quickFilter === 'expired' ? 'active' : ''}}" data-filter="expired" bindtap="setFilter">已过期</view>
+    <view class="chip {{quickFilter === 'lowStock' ? 'active' : ''}}" data-filter="lowStock" bindtap="setFilter">待补货</view>
+    <view class="chip {{quickFilter === 'untagged' ? 'active' : ''}}" data-filter="untagged" bindtap="setFilter">无标签</view>
+    <view class="chip {{quickFilter === 'inactive' ? 'active' : ''}}" data-filter="inactive" bindtap="setFilter">已用完</view>
+  </scroll-view>
+
+  <scroll-view wx:if="{{tags.length > 0}}" scroll-x class="chip-scroll">
+    <view wx:if="{{selectedTagIds.length > 0}}" class="chip" style="color:#c63636;border-color:rgba(198,54,54,0.32);" bindtap="clearTags">
+      清空标签 ({{selectedTagIds.length}})
+    </view>
+    <view
+      wx:for="{{tags}}"
+      wx:key="id"
+      class="chip {{item.active ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="toggleTag"
+    >#{{item.name}}</view>
+  </scroll-view>
+
+  <view class="section-head">
+    <view class="section-title">
+      {{batchMode ? '已选 ' + selectedIds.length + ' / ' + items.length : '物品清单'}}
+      <text wx:if="{{!batchMode}}" class="section-count">{{items.length}} 件</text>
+    </view>
+    <view style="display:flex;align-items:center;gap:10rpx;">
+      <text wx:if="{{!batchMode}}" class="chip {{viewMode === 'list' ? 'active' : ''}}" style="margin:0;padding:6rpx 16rpx;font-size:21rpx;" data-mode="list" bindtap="setViewMode">列表</text>
+      <text wx:if="{{!batchMode}}" class="chip {{viewMode === 'grid' ? 'active' : ''}}" style="margin:0;padding:6rpx 16rpx;font-size:21rpx;" data-mode="grid" bindtap="setViewMode">网格</text>
+      <text wx:if="{{!batchMode}}" class="chip {{viewMode === 'grouped' ? 'active' : ''}}" style="margin:0;padding:6rpx 16rpx;font-size:21rpx;" data-mode="grouped" bindtap="setViewMode">分组</text>
+      <text class="chip {{batchMode ? 'active' : ''}}" style="margin:0;padding:6rpx 16rpx;font-size:21rpx;" bindtap="toggleBatchMode">{{batchMode ? '完成' : '批量'}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{items.length === 0}}" class="empty">
+    <view style="font-size:60rpx;margin-bottom:10rpx;">🔎</view>
+    <view>当前筛选下没有物品</view>
+  </view>
+
+  <!-- Grid View -->
+  <view wx:elif="{{!batchMode && viewMode === 'grid'}}" class="item-grid-2">
+    <view wx:for="{{items}}" wx:key="id" class="item-grid-card" data-id="{{item.id}}" bindtap="onItemTap">
+      <view class="item-grid-thumb">
+        <image wx:if="{{item.thumbPath}}" src="{{item.thumbPath}}" mode="aspectFill" />
+        <text wx:else>📦</text>
+      </view>
+      <view class="item-title-row">
+        <view class="item-name">{{item.name}}</view>
+        <text class="item-qty">{{item.quantity}}{{item.unit}}</text>
+      </view>
+      <view class="item-path">{{item.pathText}}</view>
+      <view wx:if="{{item.expiryBadge}}" class="tag-row">
+        <text class="{{item.expiryType === 'expired' ? 'pill-expired' : 'pill-soon'}}">{{item.expiryBadge}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- Grouped By Location View -->
+  <block wx:elif="{{!batchMode && viewMode === 'grouped'}}">
+    <block wx:for="{{groupedItems}}" wx:key="key" wx:for-item="grp">
+      <view class="section-head">
+        <view class="section-title">{{grp.label}}<text class="section-count">{{grp.items.length}}</text></view>
+      </view>
+      <view wx:for="{{grp.items}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="onItemTap">
+        <view class="item-thumb">
+          <image wx:if="{{item.thumbPath}}" src="{{item.thumbPath}}" mode="aspectFill" />
+          <text wx:else>📦</text>
+        </view>
+        <view class="item-body">
+          <view class="item-title-row">
+            <view class="item-name">{{item.name}}</view>
+            <text class="item-qty">{{item.quantity}}{{item.unit}}</text>
+          </view>
+          <view class="item-path">{{item.pathText}}</view>
+          <view class="tag-row">
+            <text wx:if="{{item.expiryBadge}}" class="{{item.expiryType === 'expired' ? 'pill-expired' : 'pill-soon'}}">{{item.expiryBadge}}</text>
+            <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="id" class="tag-badge" style="background:{{tg.color}}1C;color:{{tg.color}};">#{{tg.name}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- List / Batch Selection View -->
+  <block wx:else>
+    <view wx:for="{{items}}" wx:key="id" class="item-card" data-id="{{item.id}}" bindtap="onItemTap">
+      <view wx:if="{{batchMode}}" class="check-circle {{item.batchSelected ? 'check-circle-on' : ''}}">
+        {{item.batchSelected ? '✓' : ''}}
+      </view>
+      <view class="item-thumb">
+        <image wx:if="{{item.thumbPath}}" src="{{item.thumbPath}}" mode="aspectFill" />
+        <text wx:else>📦</text>
+      </view>
+      <view class="item-body">
+        <view class="item-title-row">
+          <view class="item-name">{{item.name}}</view>
+          <text class="item-qty">{{item.quantity}}{{item.unit}}</text>
+        </view>
+        <view class="item-path">{{item.pathText}}</view>
+        <view class="tag-row">
+          <text wx:if="{{item.expiryBadge}}" class="{{item.expiryType === 'expired' ? 'pill-expired' : 'pill-soon'}}">{{item.expiryBadge}}</text>
+          <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="id" class="tag-badge" style="background:{{tg.color}}1C;color:{{tg.color}};">#{{tg.name}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- Batch Action Bar -->
+  <view wx:if="{{batchMode}}" class="batch-bar">
+    <button class="btn btn-soft btn-sm" bindtap="toggleSelectAll">{{allSelected ? '取消全选' : '全选'}}</button>
+    <view style="display:flex;align-items:center;gap:10rpx;">
+      <picker mode="selector" range="{{locationOptions}}" range-key="label" bindchange="onBatchMovePick">
+        <button class="btn btn-soft btn-sm">移动</button>
+      </picker>
+      <picker wx:if="{{tags.length > 0}}" mode="selector" range="{{tags}}" range-key="name" bindchange="onBatchTagPick">
+        <button class="btn btn-soft btn-sm">标签</button>
+      </picker>
+      <button class="btn btn-danger btn-sm" bindtap="onBatchDelete">删</button>
+    </view>
+  </view>
+</view>

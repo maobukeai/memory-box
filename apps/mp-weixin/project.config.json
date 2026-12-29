@@ -1,0 +1,18 @@
+{
+  "description": "记忆箱 — 按多级位置分类、标签、拍照识别与购买统计的收纳小程序",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.3.0",
+  "appid": "touristappid",
+  "projectname": "记忆箱"
+}

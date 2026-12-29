@@ -1,0 +1,18 @@
+{
+  "name": "记忆箱 — 位置收纳与采购统计",
+  "short_name": "记忆箱",
+  "description": "按多级位置归纳物品，支持标签、计划单、扫码箱贴、拍照OCR识别与采购自动统计",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#131219",
+  "theme_color": "#131219",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

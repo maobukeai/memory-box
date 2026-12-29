@@ -1,0 +1,186 @@
+<view class="page">
+  <view class="kpi-grid-4">
+    <view class="kpi-mini"><view class="val">{{summary.pendingBuy}}</view><view class="lbl">待买</view></view>
+    <view class="kpi-mini"><view class="val">¥{{summary.estimatedText}}</view><view class="lbl">预算</view></view>
+    <view class="kpi-mini"><view class="val">{{summary.pendingTodo}}</view><view class="lbl">待办</view></view>
+    <view class="kpi-mini"><view class="val">{{summary.completedCount}}</view><view class="lbl">已完成</view></view>
+  </view>
+
+  <view class="card">
+    <view class="segmented">
+      <view class="seg-btn {{newType === 'buy' ? 'active' : ''}}" data-type="buy" bindtap="setNewType">待买</view>
+      <view class="seg-btn {{newType === 'todo' ? 'active' : ''}}" data-type="todo" bindtap="setNewType">待办</view>
+      <view class="seg-btn {{newType === 'note' ? 'active' : ''}}" data-type="note" bindtap="setNewType">备忘</view>
+    </view>
+    <view style="display:flex;align-items:center;gap:12rpx;">
+      <input
+        class="input"
+        style="flex:1;"
+        value="{{newTitle}}"
+        data-field="newTitle"
+        bindinput="onField"
+        confirm-type="done"
+        bindconfirm="addPlan"
+        placeholder="{{newType === 'buy' ? '想买什么？如：牛奶、收纳盒…' : (newType === 'todo' ? '要做什么？如：整理抽屉…' : '随手记一条备忘…')}}"
+      />
+      <button class="btn btn-soft btn-sm" style="height:88rpx;" bindtap="toggleMore">{{showMore ? '收起' : '更多'}}</button>
+      <button class="btn btn-primary btn-sm" style="height:88rpx;padding:0 26rpx;" bindtap="addPlan">添加</button>
+    </view>
+
+    <view wx:if="{{showMore}}" style="margin-top:18rpx;padding-top:16rpx;border-top:1rpx solid rgba(120,120,140,0.16);">
+      <view wx:if="{{newType === 'buy'}}" class="row-3">
+        <view class="field"><text class="label">数量</text><input class="input" type="digit" value="{{newQty}}" data-field="newQty" bindinput="onField" /></view>
+        <view class="field"><text class="label">单位</text><input class="input" value="{{newUnit}}" data-field="newUnit" bindinput="onField" /></view>
+        <view class="field"><text class="label">预计单价</text><input class="input" type="digit" value="{{newPrice}}" data-field="newPrice" bindinput="onField" placeholder="元" /></view>
+      </view>
+      <view class="row-2">
+        <view class="field">
+          <text class="label">计划日期</text>
+          <picker mode="date" value="{{newDue}}" data-field="newDue" bindchange="onField">
+            <view class="input">{{newDue || '选填'}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="label">优先级</text>
+          <button class="btn {{newPriority === 'high' ? 'btn-danger' : 'btn-soft'}} btn-block" bindtap="togglePriority">{{newPriority === 'high' ? '● 重要优先' : '普通'}}</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">关联位置</text>
+        <picker mode="selector" range="{{locationOptions}}" range-key="label" value="{{newLocIdx}}" bindchange="pickLoc">
+          <view class="input">{{locationOptions[newLocIdx] ? locationOptions[newLocIdx].label : '不关联位置'}}</view>
+        </picker>
+      </view>
+      <view class="field" style="margin-bottom:0;">
+        <text class="label">备注</text>
+        <input class="input" value="{{newNote}}" data-field="newNote" bindinput="onField" placeholder="规格、渠道或提醒" />
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{completedBuyCount > 0}}" class="convert-bar">
+    <text>已买 {{completedBuyCount}} 项（约 ¥{{completedBuyEstimate}}）</text>
+    <button class="btn btn-sage btn-sm" bindtap="openConvertModal">转入采购入账</button>
+  </view>
+
+  <scroll-view scroll-x class="chip-scroll">
+    <view class="chip {{filterType === 'all' ? 'active' : ''}}" data-filter="all" bindtap="setFilter">全部 ({{summary.pendingTotal}})</view>
+    <view class="chip {{filterType === 'buy' ? 'active' : ''}}" data-filter="buy" bindtap="setFilter">待买 ({{summary.pendingBuy}})</view>
+    <view class="chip {{filterType === 'todo' ? 'active' : ''}}" data-filter="todo" bindtap="setFilter">待办 ({{summary.pendingTodo}})</view>
+    <view class="chip {{filterType === 'note' ? 'active' : ''}}" data-filter="note" bindtap="setFilter">备忘 ({{summary.pendingNote}})</view>
+  </scroll-view>
+
+  <view class="section-head"><view class="section-title">进行中<text class="section-count">{{pendingList.length}}</text></view></view>
+  <view wx:if="{{pendingList.length === 0}}" class="empty">
+    <view style="font-size:56rpx;margin-bottom:10rpx;">🗒️</view>
+    <view>暂无待处理计划</view>
+  </view>
+  <view wx:else class="card" style="padding:0;overflow:hidden;">
+    <view wx:for="{{pendingList}}" wx:key="id" class="plan-row">
+      <view class="plan-check {{item.priority === 'high' ? 'plan-check-high' : ''}}" data-id="{{item.id}}" bindtap="toggleItem"></view>
+      <view style="flex:1;min-width:0;" data-id="{{item.id}}" bindtap="openEditPlan" bindlongpress="removeItem">
+        <view class="plan-title">{{item.title}}</view>
+        <view class="tag-row">
+          <text class="tag-badge" style="background:{{item.typeBg}};color:{{item.typeColor}};">{{item.typeLabel}}</text>
+          <text wx:if="{{item.priority === 'high'}}" class="pill-expired">重要</text>
+          <text wx:if="{{item.subText}}" class="mini-chip" style="margin:0;">{{item.subText}}</text>
+          <text wx:if="{{item.dueLabel}}" class="{{item.dueClass}}">{{item.dueLabel}}</text>
+          <text wx:if="{{item.pathText}}" class="mini-chip" style="margin:0;">{{item.pathText}}</text>
+        </view>
+        <view wx:if="{{item.note}}" class="muted-text" style="font-size:21rpx;margin-top:6rpx;">{{item.note}}</view>
+      </view>
+      <text class="muted-text" style="padding:6rpx 8rpx;" data-id="{{item.id}}" bindtap="openEditPlan">›</text>
+    </view>
+  </view>
+
+  <block wx:if="{{doneList.length > 0}}">
+    <view class="section-head" style="margin-top:26rpx;">
+      <view class="muted-text" style="font-weight:600;" bindtap="toggleDoneFold">已完成 ({{doneList.length}}) {{showDone ? '▲' : '▼'}}</view>
+      <text style="font-size:23rpx;color:#c63636;font-weight:600;" bindtap="clearDone">清空已完成</text>
+    </view>
+    <view wx:if="{{showDone}}" class="card" style="padding:0;overflow:hidden;opacity:0.75;">
+      <view wx:for="{{doneList}}" wx:key="id" class="plan-row">
+        <view class="plan-check plan-check-done" data-id="{{item.id}}" bindtap="toggleItem">✓</view>
+        <view style="flex:1;min-width:0;" data-id="{{item.id}}" bindtap="openEditPlan">
+          <view class="plan-title plan-done">{{item.title}}</view>
+          <view class="tag-row">
+            <text class="tag-badge" style="background:{{item.typeBg}};color:{{item.typeColor}};">{{item.typeLabel}}</text>
+          </view>
+        </view>
+        <text style="font-size:22rpx;color:#c63636;padding:6rpx 8rpx;" data-id="{{item.id}}" bindtap="removeItem">删</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- Edit Plan Modal -->
+  <view wx:if="{{showEditModal}}" class="modal-mask" bindtap="closeEditModal">
+    <view class="modal-panel" catchtap="noop">
+      <view style="font-size:32rpx;font-weight:700;margin-bottom:20rpx;">编辑计划</view>
+      <view class="segmented">
+        <view class="seg-btn {{editType === 'buy' ? 'active' : ''}}" data-type="buy" bindtap="setEditType">待买</view>
+        <view class="seg-btn {{editType === 'todo' ? 'active' : ''}}" data-type="todo" bindtap="setEditType">待办</view>
+        <view class="seg-btn {{editType === 'note' ? 'active' : ''}}" data-type="note" bindtap="setEditType">备忘</view>
+      </view>
+      <view class="field">
+        <text class="label">内容 *</text>
+        <input class="input" value="{{editTitle}}" data-field="editTitle" bindinput="onField" />
+      </view>
+      <view wx:if="{{editType === 'buy'}}" class="row-3">
+        <view class="field"><text class="label">数量</text><input class="input" type="digit" value="{{editQty}}" data-field="editQty" bindinput="onField" /></view>
+        <view class="field"><text class="label">单位</text><input class="input" value="{{editUnit}}" data-field="editUnit" bindinput="onField" /></view>
+        <view class="field"><text class="label">预计单价</text><input class="input" type="digit" value="{{editPrice}}" data-field="editPrice" bindinput="onField" /></view>
+      </view>
+      <view class="row-2">
+        <view class="field">
+          <text class="label">日期</text>
+          <picker mode="date" value="{{editDue}}" data-field="editDue" bindchange="onField">
+            <view class="input">{{editDue || '选填'}}</view>
+          </picker>
+        </view>
+        <view class="field">
+          <text class="label">优先级</text>
+          <button class="btn {{editPriority === 'high' ? 'btn-danger' : 'btn-soft'}} btn-block" bindtap="toggleEditPriority">{{editPriority === 'high' ? '● 重要优先' : '普通'}}</button>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">关联位置</text>
+        <picker mode="selector" range="{{locationOptions}}" range-key="label" value="{{editLocIdx}}" bindchange="pickEditLoc">
+          <view class="input">{{locationOptions[editLocIdx] ? locationOptions[editLocIdx].label : '不关联位置'}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="label">备注</text>
+        <input class="input" value="{{editNote}}" data-field="editNote" bindinput="onField" placeholder="选填" />
+      </view>
+      <view style="display:flex;gap:14rpx;margin-top:20rpx;">
+        <button class="btn btn-danger" style="flex:1;" bindtap="deleteEditingPlan">删除</button>
+        <button class="btn btn-primary" style="flex:2;" bindtap="saveEditPlan">保存修改</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Convert Completed Buy Plans to Purchase Modal -->
+  <view wx:if="{{showConvertModal}}" class="modal-mask" bindtap="closeConvertModal">
+    <view class="modal-panel" catchtap="noop">
+      <view style="font-size:32rpx;font-weight:700;margin-bottom:16rpx;">已买项转入采购统计</view>
+      <view class="card-soft">
+        <view wx:for="{{completedBuyItems}}" wx:key="id" style="display:flex;justify-content:space-between;padding:6rpx 0;font-size:24rpx;">
+          <text>{{item.title}} ×{{item.qty}}</text>
+          <text class="muted-text">{{item.priceText}}</text>
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">商家 / 来源</text>
+        <input class="input" value="{{convertMerchant}}" data-field="convertMerchant" bindinput="onField" placeholder="超市 / 盒马 / 京东" />
+      </view>
+      <view style="display:flex;align-items:center;justify-content:space-between;margin:16rpx 0 24rpx;">
+        <text style="font-size:26rpx;">同时放入对应存放位置</text>
+        <switch checked="{{convertAddToInv}}" color="#6c4bc0" bindchange="toggleConvertInv" />
+      </view>
+      <view class="row-2">
+        <button class="btn btn-soft btn-block" bindtap="closeConvertModal">取消</button>
+        <button class="btn btn-primary btn-block" bindtap="confirmConvertBuys">确认入账</button>
+      </view>
+    </view>
+  </view>
+</view>

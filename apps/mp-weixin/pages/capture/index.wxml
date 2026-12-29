@@ -1,0 +1,152 @@
+<view class="page">
+  <view class="segmented">
+    <view class="seg-btn {{mode === 'receipt' ? 'active' : ''}}" data-mode="receipt" bindtap="setMode">拍小票</view>
+    <view class="seg-btn {{mode === 'order' ? 'active' : ''}}" data-mode="order" bindtap="setMode">订单/文字</view>
+    <view class="seg-btn {{mode === 'package' ? 'active' : ''}}" data-mode="package" bindtap="setMode">拍物品</view>
+    <view class="seg-btn {{mode === 'manual' ? 'active' : ''}}" data-mode="manual" bindtap="setMode">手动</view>
+  </view>
+
+  <view wx:if="{{mode !== 'manual'}}" class="muted-text" style="margin-bottom:14rpx;">
+    {{aiReady ? '已配置 AI 视觉 / OCR 接口，支持多图连续识别' : '提示：在「我的」填 AI 视觉 API Key 可拍照直识；也可粘贴文字一键拆解'}}
+  </view>
+
+  <view wx:if="{{tipText}}" class="card-soft" style="background:rgba(153,98,0,0.1);border-color:rgba(153,98,0,0.22);color:#996200;font-size:23rpx;">
+    {{tipText}}
+  </view>
+
+  <!-- RECEIPT MODE -->
+  <block wx:if="{{mode === 'receipt'}}">
+    <view class="row-2" style="margin-bottom:18rpx;">
+      <button class="btn btn-primary btn-block" disabled="{{busy}}" data-task="receipt" bindtap="chooseReceiptImage">拍/选多张小票</button>
+      <button class="btn btn-outline btn-block" bindtap="fillSampleText">填入示例体验</button>
+    </view>
+    <view wx:if="{{purPhotos.length > 0}}" class="photo-strip" style="margin-bottom:16rpx;">
+      <view wx:for="{{purPhotos}}" wx:key="id" class="photo-strip-item">
+        <image src="{{item.path}}" mode="aspectFill" data-idx="{{index}}" bindtap="previewPurPhoto" />
+        <view class="photo-strip-del" data-id="{{item.id}}" catchtap="removePurPhoto">×</view>
+      </view>
+      <view wx:if="{{purPhotos.length < 6}}" class="photo-strip-add" data-task="receipt" bindtap="chooseReceiptImage">
+        <text style="font-size:34rpx;">+</text>
+        <text>继续添加</text>
+      </view>
+    </view>
+  </block>
+
+  <!-- ORDER / TEXT MODE -->
+  <block wx:if="{{mode === 'order'}}">
+    <view class="row-2" style="margin-bottom:16rpx;">
+      <button class="btn btn-primary btn-block" disabled="{{busy}}" data-task="order" bindtap="chooseReceiptImage">选订单截图(多张)</button>
+      <button class="btn btn-outline btn-block" bindtap="fillSampleText">填入示例体验</button>
+    </view>
+    <view wx:if="{{purPhotos.length > 0}}" class="photo-strip" style="margin-bottom:16rpx;">
+      <view wx:for="{{purPhotos}}" wx:key="id" class="photo-strip-item">
+        <image src="{{item.path}}" mode="aspectFill" data-idx="{{index}}" bindtap="previewPurPhoto" />
+        <view class="photo-strip-del" data-id="{{item.id}}" catchtap="removePurPhoto">×</view>
+      </view>
+    </view>
+    <view class="card">
+      <text class="label">粘贴淘宝/京东/拼多多/美团订单文字（或微信提取文字）</text>
+      <textarea class="textarea" value="{{rawOrderText}}" data-field="rawOrderText" bindinput="onField" placeholder="粘贴订单文字或购物清单…" />
+      <button class="btn btn-sage btn-sm" style="margin-top:14rpx;" bindtap="onParseTextBtn">一键识别拆解</button>
+    </view>
+  </block>
+
+  <!-- PACKAGE MODE -->
+  <block wx:if="{{mode === 'package'}}">
+    <button class="btn btn-primary btn-block" style="margin-bottom:18rpx;" disabled="{{busy}}" bindtap="choosePackageImage">拍物品 / 商品包装识别（可多张）</button>
+  </block>
+
+  <!-- MANUAL SUB SWITCH -->
+  <view wx:if="{{mode === 'manual'}}" class="segmented">
+    <view class="seg-btn {{manualType === 'item' ? 'active' : ''}}" data-type="item" bindtap="setManualType">记录物品</view>
+    <view class="seg-btn {{manualType === 'purchase' ? 'active' : ''}}" data-type="purchase" bindtap="setManualType">记录购买账单</view>
+  </view>
+
+  <!-- ITEM FORM -->
+  <view wx:if="{{mode === 'package' || (mode === 'manual' && manualType === 'item')}}" class="card">
+    <view wx:if="{{itemPhotos.length > 0}}" class="photo-strip" style="margin-bottom:16rpx;">
+      <view wx:for="{{itemPhotos}}" wx:key="id" class="photo-strip-item">
+        <image src="{{item.path}}" mode="aspectFill" data-idx="{{index}}" bindtap="previewItemPhoto" />
+        <view class="photo-strip-del" data-id="{{item.id}}" catchtap="removeItemPhoto">×</view>
+      </view>
+      <view wx:if="{{itemPhotos.length < 6}}" class="photo-strip-add" bindtap="choosePackageImage">
+        <text style="font-size:34rpx;">+</text>
+        <text>加照片</text>
+      </view>
+    </view>
+    <view class="field"><text class="label">物品名称 *</text><input class="input" value="{{itemName}}" data-field="itemName" bindinput="onField" placeholder="如：维达棉韧抽纸" /></view>
+    <view class="field">
+      <text class="label">存放位置</text>
+      <picker mode="selector" range="{{locationOptions}}" range-key="label" value="{{locationIdx}}" bindchange="onPickItemLoc">
+        <view class="input">{{locationOptions[locationIdx] ? locationOptions[locationIdx].label : '请先创建位置'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="label">标签</text>
+      <view style="display:flex;flex-wrap:wrap;gap:10rpx;">
+        <view wx:for="{{tags}}" wx:key="id" class="chip {{item.selected ? 'active' : ''}}" style="margin:0;" data-id="{{item.id}}" bindtap="toggleTag">#{{item.name}}</view>
+      </view>
+    </view>
+    <view class="row-3">
+      <view class="field"><text class="label">数量</text><input class="input" type="digit" value="{{itemQty}}" data-field="itemQty" bindinput="onField" /></view>
+      <view class="field"><text class="label">单位</text><input class="input" value="{{itemUnit}}" data-field="itemUnit" bindinput="onField" /></view>
+      <view class="field"><text class="label">单价(元)</text><input class="input" type="digit" value="{{itemPrice}}" data-field="itemPrice" bindinput="onField" /></view>
+    </view>
+    <view class="row-2">
+      <view class="field"><text class="label">品牌</text><input class="input" value="{{itemBrand}}" data-field="itemBrand" bindinput="onField" /></view>
+      <view class="field"><text class="label">规格</text><input class="input" value="{{itemSpec}}" data-field="itemSpec" bindinput="onField" /></view>
+    </view>
+    <view class="field">
+      <text class="label">商品条形码（选填）</text>
+      <view style="display:flex;gap:12rpx;align-items:center;">
+        <input class="input" style="flex:1;" value="{{itemBarcode}}" data-field="itemBarcode" bindinput="onField" placeholder="扫码填入或手填" />
+        <button class="btn btn-soft btn-sm" style="height:88rpx;" bindtap="scanBarcode">扫码</button>
+      </view>
+    </view>
+    <view class="row-2">
+      <view class="field"><text class="label">生产日期</text><picker mode="date" value="{{itemProdDate}}" data-field="itemProdDate" bindchange="onField"><view class="input">{{itemProdDate || '选填'}}</view></picker></view>
+      <view class="field"><text class="label">过期日期</text><picker mode="date" value="{{itemExpDate}}" data-field="itemExpDate" bindchange="onField"><view class="input">{{itemExpDate || '选填'}}</view></picker></view>
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveItem">确认存入位置</button>
+  </view>
+
+  <!-- PURCHASE REVIEW -->
+  <block wx:if="{{mode === 'receipt' || mode === 'order' || (mode === 'manual' && manualType === 'purchase')}}">
+    <view class="card">
+      <view class="row-2">
+        <view class="field"><text class="label">商家 / 平台</text><input class="input" value="{{merchant}}" data-field="merchant" bindinput="onField" placeholder="盒马 / 京东" /></view>
+        <view class="field"><text class="label">日期</text><picker mode="date" value="{{purchasedAt}}" data-field="purchasedAt" bindchange="onField"><view class="input">{{purchasedAt}}</view></picker></view>
+      </view>
+      <view class="row-2">
+        <view class="field"><text class="label">实付总价(元)</text><input class="input" type="digit" value="{{totalAmount}}" data-field="totalAmount" bindinput="onField" placeholder="{{checkedSubtotal}}" /></view>
+        <view class="field"><text class="label">优惠/立减(元)</text><input class="input" type="digit" value="{{discountAmount}}" data-field="discountAmount" bindinput="onField" placeholder="0" /></view>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <view class="section-title">商品明细<text class="section-count">{{lines.length}}条 · ¥{{checkedSubtotal}}</text></view>
+      <button class="btn btn-outline btn-sm" bindtap="addLine">+ 加一行</button>
+    </view>
+
+    <view wx:for="{{lines}}" wx:key="id" class="card" style="padding:18rpx;margin-bottom:14rpx;opacity:{{item.checked ? 1 : 0.55}};">
+      <view style="display:flex;align-items:center;gap:12rpx;margin-bottom:12rpx;">
+        <view class="check-circle {{item.checked ? 'check-circle-on' : ''}}" data-idx="{{index}}" bindtap="toggleLineCheck">{{item.checked ? '✓' : ''}}</view>
+        <input class="input" style="flex:1;min-height:62rpx;padding:8rpx 14rpx;" value="{{item.name}}" data-idx="{{index}}" data-field="name" bindinput="onLineField" placeholder="商品名" />
+        <text style="color:#c63636;font-size:24rpx;padding:8rpx;" data-idx="{{index}}" bindtap="removeLine">删</text>
+      </view>
+      <view class="row-3">
+        <view><text class="label">数量</text><input class="input" style="min-height:58rpx;padding:6rpx 10rpx;" type="digit" value="{{item.quantity}}" data-idx="{{index}}" data-field="quantity" bindinput="onLineField" /></view>
+        <view><text class="label">单价</text><input class="input" style="min-height:58rpx;padding:6rpx 10rpx;" type="digit" value="{{item.unitPrice}}" data-idx="{{index}}" data-field="unitPrice" bindinput="onLineField" /></view>
+        <view><text class="label">小计</text><input class="input" style="min-height:58rpx;padding:6rpx 10rpx;font-weight:700;" type="digit" value="{{item.subtotal}}" data-idx="{{index}}" data-field="subtotal" bindinput="onLineField" /></view>
+      </view>
+      <view style="display:flex;align-items:center;justify-content:space-between;margin-top:12rpx;">
+        <text style="font-size:22rpx;color:#098340;font-weight:600;" data-idx="{{index}}" bindtap="toggleLineInv">{{item.addToInventory ? '✓ 同时存入物品库' : '○ 仅记账不入库'}}</text>
+        <picker wx:if="{{item.addToInventory}}" mode="selector" range="{{locationOptions}}" range-key="label" value="{{item.locIdx}}" data-idx="{{index}}" bindchange="onLineLocPick">
+          <text class="mini-chip" style="background:rgba(9,131,64,0.1);border-color:rgba(9,131,64,0.22);color:#098340;">{{item.locLabel || '选位置'}}</text>
+        </picker>
+      </view>
+    </view>
+
+    <button class="btn btn-primary btn-block" style="margin-top:16rpx;" bindtap="savePurchase">入账并统计（¥{{totalAmount || checkedSubtotal}}）</button>
+  </block>
+</view>

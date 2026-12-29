@@ -1,0 +1,17 @@
+{
+  "name": "memory-box",
+  "private": true,
+  "version": "1.0.0",
+  "description": "记忆箱 — 基于多级位置分类、标签、拍照OCR与购买自动统计的物品收纳应用与微信小程序",
+  "scripts": {
+    "build:core": "pnpm --filter @memory-box/core build",
+    "sync:mp": "node scripts/sync-mp-core.mjs",
+    "audit:design": "node scripts/audit-design-tokens.mjs",
+    "dev": "pnpm --filter @memory-box/web-app dev",
+    "build:web": "pnpm build:core && pnpm --filter @memory-box/web-app build",
+    "build": "pnpm build:core && pnpm sync:mp && pnpm --filter @memory-box/web-app build",
+    "test": "pnpm build:core && node --test packages/core/tests/*.test.mjs",
+    "verify": "node scripts/verify-all.mjs"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

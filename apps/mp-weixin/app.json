@@ -1,0 +1,60 @@
+{
+  "darkmode": true,
+  "themeLocation": "theme.json",
+  "pages": [
+    "pages/locations/index",
+    "pages/items/index",
+    "pages/plans/index",
+    "pages/purchases/index",
+    "pages/settings/index",
+    "pages/capture/index",
+    "pages/item-detail/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "@navBgColor",
+    "navigationBarTitleText": "记忆箱",
+    "navigationBarTextStyle": "@navTxtStyle",
+    "backgroundColor": "@bgColor",
+    "backgroundTextStyle": "@bgTxtStyle"
+  },
+  "tabBar": {
+    "color": "@tabColor",
+    "selectedColor": "@tabSelectedColor",
+    "backgroundColor": "@tabBgColor",
+    "borderStyle": "@tabBorderStyle",
+    "list": [
+      {
+        "pagePath": "pages/locations/index",
+        "text": "位置",
+        "iconPath": "assets/tab-locations.png",
+        "selectedIconPath": "assets/tab-locations-active.png"
+      },
+      {
+        "pagePath": "pages/items/index",
+        "text": "物品",
+        "iconPath": "assets/tab-items.png",
+        "selectedIconPath": "assets/tab-items-active.png"
+      },
+      {
+        "pagePath": "pages/plans/index",
+        "text": "计划",
+        "iconPath": "assets/tab-plans.png",
+        "selectedIconPath": "assets/tab-plans-active.png"
+      },
+      {
+        "pagePath": "pages/purchases/index",
+        "text": "采购",
+        "iconPath": "assets/tab-purchases.png",
+        "selectedIconPath": "assets/tab-purchases-active.png"
+      },
+      {
+        "pagePath": "pages/settings/index",
+        "text": "我的",
+        "iconPath": "assets/tab-settings.png",
+        "selectedIconPath": "assets/tab-settings-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
