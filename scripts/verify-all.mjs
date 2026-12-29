@@ -161,10 +161,18 @@ function checkWebCodeHygiene() {
 async function smokeTestPreviewServer() {
   const port = 4179;
   const baseUrl = `http://127.0.0.1:${port}`;
-  const proc = spawn('pnpm', ['--filter', '@memory-box/web-app', 'exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-    cwd: rootDir,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const webDir = path.join(rootDir, 'apps', 'web-app');
+  const viteBin = path.join(webDir, 'node_modules', 'vite', 'bin', 'vite.js');
+  const proc = spawn(
+    process.execPath,
+    [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+    {
+      cwd: webDir,
+      stdio: 'ignore',
+      detached: true,
+    }
+  );
+  proc.unref();
 
   try {
     // Wait until server responds
@@ -198,9 +206,17 @@ async function smokeTestPreviewServer() {
     }
     console.log(`Vite preview HTTP smoke check PASSED! (${assetPaths.length + 1} endpoints returned HTTP 200)`);
   } finally {
-    proc.kill('SIGTERM');
+    try {
+      process.kill(-proc.pid, 'SIGTERM');
+    } catch {
+      try { proc.kill('SIGTERM'); } catch {}
+    }
     await new Promise((r) => setTimeout(r, 150));
-    if (!proc.killed) proc.kill('SIGKILL');
+    try {
+      process.kill(-proc.pid, 'SIGKILL');
+    } catch {
+      try { proc.kill('SIGKILL'); } catch {}
+    }
   }
 }
 
@@ -224,6 +240,7 @@ async function main() {
   await smokeTestPreviewServer();
 
   console.log('\nALL 6 VERIFICATION GATES PASSED!');
+  process.exit(0);
 }
 
 main().catch((err) => {
